@@ -172,3 +172,9 @@ Settings persist in `config/zombieai-common.toml`.
   (stairs, ramps, steps). It re-plans when the target moves. Only when the search covers everything reachable and
   finds nothing does it wait beneath the target as before. Jittered sound points inside walls are snapped to a
   standable spot first. `floorRouting = false` switches it off.
+
+## Hit reactions and parkour (current)
+Damage is still head-only. Body hits shove the zombie and make it reel; hits low on the legs make it crawl
+permanently. Settings: `bodyHitKnockback`, `legCrawl`, `legHitsToCrawl`, `legZoneFraction`, `crawlSpeedFactor`
+and `parkour...` in the movement section. This replaces the older "no knockback" and "no crawl" notes above.
+Vanilla and explosion knockback remain off. Parkour poses are ported from ParCool (alRex_U, LGPL-3.0).

@@ -65,7 +65,8 @@ public final class ParkourGoal extends Goal {
 
     private boolean able() {
         return mob.isAlive() && !mob.isBaby() && !mob.isInWater() && !mob.isPassenger() && !mob.isNoAi()
-                && mob.getPersistentData().getInt("visceral_legs_ruined") == 0; // Visceral broken legs
+                && mob.getPersistentData().getInt("visceral_legs_ruined") == 0 // Visceral broken legs
+                && !HitReactions.crawling(mob) && !HitReactions.staggering(mob);
     }
 
     @Override
@@ -94,8 +95,11 @@ public final class ParkourGoal extends Goal {
         setGravity(true);
         action = Action.NONE;
         planned = Action.NONE;
-        Anim.set(mob, Action.NONE, 0, 0, false);
-        broadcast();
+        Anim now = Anim.get(mob);
+        if (now != null && !now.action().reaction()) {   // never wipe a stagger or crawl caused by a hit
+            Anim.set(mob, Action.NONE, 0, 0, false);
+            broadcast();
+        }
         cooldown = 15;
     }
 
@@ -117,6 +121,10 @@ public final class ParkourGoal extends Goal {
 
     @Override
     public void tick() {
+        if (HitReactions.crawling(mob) || HitReactions.staggering(mob)) {
+            action = Action.NONE;
+            return;
+        }
         t++;
         mob.fallDistance = 0;
         mob.getNavigation().stop();

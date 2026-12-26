@@ -30,7 +30,7 @@ public final class ParkourClient {
             LivingEntity e = event.getEntity();
             if (!e.level().isClientSide || !ZombieScale.applies(e)) return;
             Anim a = Anim.get(e);
-            if (a == null) return;
+            if (a == null || a.action().reaction()) return;   // hit reactions turn freely (their yaw means something else)
             e.yBodyRot = e.yHeadRot = a.yaw();
             e.setYRot(a.yaw());
         }

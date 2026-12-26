@@ -63,6 +63,9 @@ public final class ZombieAIConfig {
     public static final ForgeConfigSpec.BooleanValue PARKOUR_ENABLED, PARKOUR_PRONE, PARKOUR_SLIDE, PARKOUR_LEAP,
             PARKOUR_CLIMB, PARKOUR_VAULT;
     public static final ForgeConfigSpec.DoubleValue PARKOUR_SLIDE_CHANCE;
+    public static final ForgeConfigSpec.DoubleValue BODY_KNOCKBACK, LEG_ZONE_FRACTION, CRAWL_SPEED_FACTOR;
+    public static final ForgeConfigSpec.BooleanValue LEG_CRAWL_ENABLED;
+    public static final ForgeConfigSpec.IntValue LEG_HITS_TO_CRAWL;
 
     public static final ForgeConfigSpec.DoubleValue NOTICE_RADIUS;
     public static final ForgeConfigSpec.BooleanValue HEAD_HEALTH_ENABLED;
@@ -267,6 +270,14 @@ public final class ZombieAIConfig {
         PARKOUR_VAULT = b.define("parkourVault", true);
         PARKOUR_SLIDE_CHANCE = b.comment("Chance per check to slide on open ground.")
                 .defineInRange("parkourSlideChance", 0.05, 0.0, 1.0);
+        BODY_KNOCKBACK = b.comment("Shove from a body or leg hit (about twice this many blocks). 0 = off.")
+                .defineInRange("bodyHitKnockback", 0.28, 0.0, 1.0);
+        LEG_CRAWL_ENABLED = b.comment("Leg hits make the zombie crawl for the rest of its life.").define("legCrawl", true);
+        LEG_HITS_TO_CRAWL = b.defineInRange("legHitsToCrawl", 1, 1, 20);
+        LEG_ZONE_FRACTION = b.comment("Hits below this fraction of the zombie's height count as leg hits.")
+                .defineInRange("legZoneFraction", 0.38, 0.1, 0.6);
+        CRAWL_SPEED_FACTOR = b.comment("Walking speed of a crawler, as a fraction of its normal speed.")
+                .defineInRange("crawlSpeedFactor", 0.35, 0.05, 1.0);
         b.pop();
 
         b.comment("Close-range noticing and shout rage").push("combat");

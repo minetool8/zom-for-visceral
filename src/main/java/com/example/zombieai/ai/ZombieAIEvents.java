@@ -150,6 +150,7 @@ public final class ZombieAIEvents {
                         || (w.getPriority() == 2 && w.getGoal() instanceof NearestAttackableTargetGoal<?>));
 
         PerceptionGoal perception = new PerceptionGoal(mob);
+        mob.goalSelector.addGoal(0, new com.example.zombieai.parkour.StaggerGoal(mob));
         mob.targetSelector.addGoal(1, perception);
         mob.goalSelector.addGoal(0, new ScreamGoal(mob, perception));
         if (ZombieScale.canSwim(mob)) {
@@ -270,6 +271,7 @@ public final class ZombieAIEvents {
         float original = event.getAmount();
         HitReaction.Hit hit = HitReaction.locate(mob, event.getSource());
         HeadHealth.filter(event, mob, hit);             // body hits do no damage
+        com.example.zombieai.parkour.HitReactions.onHit(mob, hit, original);   // ...but they are still felt
         if (ZombieAIConfig.HIT_DEBUG.get() && event.getSource().getEntity() instanceof ServerPlayer sp) {
             net.minecraft.world.damagesource.DamageSource ds = event.getSource();
             sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("[zombieai] type=" + ds.getMsgId()

@@ -43,9 +43,11 @@ final class ParkourPoses {
             case CLING -> cling(m, age);
             case CLIMB_UP -> climbUp(m, tick, age);
             case VAULT -> vault(m, tick, a.right());
+            case CRAWL -> prone(m, e.walkAnimation.position(partial), 0, headPitch);
+            case STAGGER -> stagger(m, reel(tick, a.duration()));
             default -> { }
         }
-        float blend = Math.min(1F, (tick + 1F) / 3F);
+        float blend = Math.min(1F, (tick + 1F) / (a.action() == Action.CRAWL ? 10F : 3F));
         ModelPart p = m.all[joint];
         out.x = p.x; out.y = p.y; out.z = p.z;
         out.xRot = lerp(base[3], p.xRot, blend);
@@ -54,6 +56,22 @@ final class ParkourPoses {
     }
 
     // ------------------------------------------------------------ limb poses
+
+    /** 0 -> 1 fast, then eases back to 0 as the zombie finds its balance. */
+    private static float reel(float tick, int duration) {
+        float p = Math.min(1F, tick / Math.max(1, duration));
+        return p < 0.25F ? sinInOut(p / 0.25F) : 1F - sinInOut((p - 0.25F) / 0.75F);
+    }
+
+    private static void stagger(Rig m, float w) {
+        m.head.xRot -= 0.45F * w;
+        m.rightArm.xRot -= 0.5F * w;
+        m.leftArm.xRot -= 0.3F * w;
+        m.rightArm.zRot += 0.7F * w;
+        m.leftArm.zRot -= 0.7F * w;
+        m.rightLeg.xRot += 0.35F * w;
+        m.leftLeg.xRot -= 0.25F * w;
+    }
 
     private static void prone(Rig m, float limbSwing, float headYaw, float headPitch) {
         float s = (float) Math.sin(limbSwing / 10F * Math.PI);
@@ -173,8 +191,13 @@ final class ParkourPoses {
         if (a == null) return;
         float tick = a.ticks(e, partial);
         double half = 0.975; // unscaled model units: the zombie's own size scale is already on the stack
-        if (a.action() == Action.PRONE) {
-            float k = Math.min(1F, (tick + 1F) / 4F);
+        if (a.action() == Action.STAGGER) {
+            double dir = Math.toRadians(a.yaw());
+            float px = (float) Math.sin(dir), pz = (float) -Math.cos(dir);   // local: forward is -z, right is +x
+            s.mulPose(Axis.of(new org.joml.Vector3f(pz, 0, -px)).rotationDegrees(16F * reel(tick, a.duration())));
+        } else if (a.action() == Action.PRONE || a.action() == Action.CRAWL) {
+            float k = a.action() == Action.CRAWL ? sinInOut(Math.min(1F, (tick + 1F) / 10F))
+                    : Math.min(1F, (tick + 1F) / 4F);
             s.mulPose(Axis.XP.rotationDegrees(-90F * k));
             s.translate(0, -1.0 * k, 0.3 * k);
         } else if (a.action() == Action.SLIDE) {

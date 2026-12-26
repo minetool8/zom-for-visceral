@@ -163,7 +163,10 @@ public final class PartPoseRender {
         LivingEntity e = ev.getEntity();
         if (!ZombieScale.applies(e)) return;
         parkour = null;
-        ReactClient.Result rr = ReactClient.pose(e, ev.getPartialTick());   // the scream: a standing pose, blended with the live pose
+        com.example.zombieai.parkour.Anim hurt = com.example.zombieai.parkour.Anim.get(e);
+        // a crawler cannot stand up to scream
+        ReactClient.Result rr = hurt != null && hurt.action() == com.example.zombieai.parkour.Action.CRAWL
+                ? null : ReactClient.pose(e, ev.getPartialTick());   // the scream: a standing pose, blended with the live pose
         if (rr == null) {
             startParkour(ev, e);
             return;
@@ -189,7 +192,7 @@ public final class PartPoseRender {
 
     private static void startParkour(RenderLivingEvent.Pre<?, ?> ev, LivingEntity e) {
         com.example.zombieai.parkour.Anim a = com.example.zombieai.parkour.Anim.get(e);
-        if (a == null || e.isDeadOrDying()) return;
+        if (a == null || e.isDeadOrDying() && a.action() != com.example.zombieai.parkour.Action.CRAWL) return;
         float pt = ev.getPartialTick();
 
         // whole-body turn: the renderer applies the body yaw after this event, so wrap our turn in that yaw

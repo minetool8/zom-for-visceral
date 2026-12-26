@@ -63,7 +63,8 @@ public class UnstickGoal extends Goal {
 
     @Override
     public void tick() {
-        if (com.example.zombieai.parkour.ParkourGoal.busy(mob)) return;
+        if (com.example.zombieai.parkour.ParkourGoal.busy(mob)
+                && !com.example.zombieai.parkour.HitReactions.crawling(mob)) return;   // crawlers still hunt and break
         if (!mob.isAlive() || mob.level().isClientSide()) return;
         ticks++;
         if (perception.isScreaming()) {
