@@ -48,6 +48,7 @@ public class StackClimbGoal extends Goal {
 
     @Override
     public void tick() {
+        if (com.example.zombieai.parkour.ParkourGoal.busy(mob)) return;
         if (!mob.isAlive() || mob.level().isClientSide() || !ZombieAIConfig.STACKING_ENABLED.get()) return;
         ticks++;
         if (cooldown > 0) cooldown--;

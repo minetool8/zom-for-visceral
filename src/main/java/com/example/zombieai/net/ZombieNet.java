@@ -24,6 +24,15 @@ public final class ZombieNet {
         done = true;
         CHANNEL.registerMessage(0, HitReactPacket.class, HitReactPacket::encode, HitReactPacket::decode, HitReactPacket::handle);
         CHANNEL.registerMessage(1, BottleActionPacket.class, BottleActionPacket::encode, BottleActionPacket::decode, BottleActionPacket::handle);
+        CHANNEL.registerMessage(2, ParkourPacket.class, ParkourPacket::encode, ParkourPacket::decode, ParkourPacket::handle);
+    }
+
+    public static void sendToTracking(Entity e, ParkourPacket p) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), p);
+    }
+
+    public static void sendTo(net.minecraft.server.level.ServerPlayer player, ParkourPacket p) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), p);
     }
 
     public static void sendToTracking(Entity e, HitReactPacket p) {

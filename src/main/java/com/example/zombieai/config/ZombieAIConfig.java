@@ -60,6 +60,9 @@ public final class ZombieAIConfig {
     public static final ForgeConfigSpec.BooleanValue WALL_HOP_ENABLED;
     public static final ForgeConfigSpec.IntValue WALL_HOP_MAX_HEIGHT;
     public static final ForgeConfigSpec.BooleanValue SMART_APPROACH;
+    public static final ForgeConfigSpec.BooleanValue PARKOUR_ENABLED, PARKOUR_PRONE, PARKOUR_SLIDE, PARKOUR_LEAP,
+            PARKOUR_CLIMB, PARKOUR_VAULT;
+    public static final ForgeConfigSpec.DoubleValue PARKOUR_SLIDE_CHANCE;
 
     public static final ForgeConfigSpec.DoubleValue NOTICE_RADIUS;
     public static final ForgeConfigSpec.BooleanValue HEAD_HEALTH_ENABLED;
@@ -256,6 +259,14 @@ public final class ZombieAIConfig {
                         "the zombie walks to the ground right BENEATH the sound instead of hunting for the way to the same edge.",
                         "If there IS a real path (stairs, ramps) it still takes it.")
                 .define("smartApproach", true);
+        PARKOUR_ENABLED = b.comment("Zombies use parkour while hunting a player or a sound.").define("parkourEnabled", true);
+        PARKOUR_PRONE = b.define("parkourProne", true);
+        PARKOUR_SLIDE = b.define("parkourSlide", true);
+        PARKOUR_LEAP = b.define("parkourCatLeap", true);
+        PARKOUR_CLIMB = b.define("parkourWallClimb", true);
+        PARKOUR_VAULT = b.define("parkourVault", true);
+        PARKOUR_SLIDE_CHANCE = b.comment("Chance per check to slide on open ground.")
+                .defineInRange("parkourSlideChance", 0.05, 0.0, 1.0);
         b.pop();
 
         b.comment("Close-range noticing and shout rage").push("combat");

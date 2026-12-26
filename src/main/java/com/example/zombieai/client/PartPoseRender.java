@@ -27,6 +27,10 @@ public final class PartPoseRender {
     private static boolean partMode = true;      // false after the model turned out not to draw through its part fields
     private static int partFails;
     private static boolean active, called;
+    private static com.example.zombieai.parkour.Anim parkour;   // set while drawing a parkour move
+    private static LivingEntity parkourEntity;
+    private static float parkourPartial;
+    private static boolean pushed;      // body transform pushed onto the pose stack
     private static float curW = 1.0F;   // 1 = the pose replaces the live one, less = blended with it
     private static final float[][] TARGET = new float[7][7];   // joint x, y, z, angle, splay, roll, own yaw (L frame)
     private static java.lang.reflect.Field[] partFields;
@@ -41,6 +45,9 @@ public final class PartPoseRender {
         private final ModelPart orig;
         private final int idx;
         private final float[] saved = new float[6];
+        private final float[] base = new float[6];     // vanilla pose of this frame
+        private final float[] posed = new float[6];    // what we last wrote into this proxy
+        private boolean hasPosed;
 
         PartProxy(ModelPart orig, int idx) {
             super(java.util.List.of(), java.util.Map.of());
@@ -48,6 +55,7 @@ public final class PartPoseRender {
             this.idx = idx;
             this.skipDraw = orig.skipDraw;
             this.visible = orig.visible;
+            this.copyFrom(orig);   // setupAnim does not write every field (leg x for one)
         }
 
         /** Other mods switch flags on the model's parts through getAllParts(): the stand-in passes the real subtree on. */
@@ -59,6 +67,10 @@ public final class PartPoseRender {
         private void pose() {
             ModelPart o = orig;
             saved[0] = o.x; saved[1] = o.y; saved[2] = o.z; saved[3] = o.xRot; saved[4] = o.yRot; saved[5] = o.zRot;
+            if (parkour != null) {
+                poseParkour();
+                return;
+            }
             float[] q = TARGET[idx];
             // rotation in the entity frame -> the model frame (x and y flipped), then to the part's z-y-x angles
             Matrix4f r = new Matrix4f().rotateY(rad(q[4])).rotateZ(rad(q[5])).rotateX(rad(q[3])).rotateY(rad(q[6]));
@@ -77,6 +89,18 @@ public final class PartPoseRender {
             o.zRot = saved[5] + (c - saved[5]) * w;
             // the stand-in's own fields carry the pose too: layers that copy the parent's part poses (armor) stay attached
             this.x = o.x; this.y = o.y; this.z = o.z; this.xRot = o.xRot; this.yRot = o.yRot; this.zRot = o.zRot;
+        }
+
+        /** setupAnim has written the vanilla pose into this proxy; build the parkour pose on top of it. */
+        private void poseParkour() {
+            float[] now = { x, y, z, xRot, yRot, zRot };
+            // drawn twice in one frame (armour, held item): do not stack the pose on itself
+            if (!hasPosed || !java.util.Arrays.equals(now, posed)) System.arraycopy(now, 0, base, 0, 6);
+            ParkourPoses.apply(parkourEntity, parkour, parkourPartial, idx, base, orig);
+            this.x = orig.x; this.y = orig.y; this.z = orig.z;
+            this.xRot = orig.xRot; this.yRot = orig.yRot; this.zRot = orig.zRot;
+            posed[0] = x; posed[1] = y; posed[2] = z; posed[3] = xRot; posed[4] = yRot; posed[5] = zRot;
+            hasPosed = true;
         }
 
         private void unpose() {
@@ -138,8 +162,12 @@ public final class PartPoseRender {
         active = false;
         LivingEntity e = ev.getEntity();
         if (!ZombieScale.applies(e)) return;
+        parkour = null;
         ReactClient.Result rr = ReactClient.pose(e, ev.getPartialTick());   // the scream: a standing pose, blended with the live pose
-        if (rr == null) return;
+        if (rr == null) {
+            startParkour(ev, e);
+            return;
+        }
         com.example.zombieai.ai.PoseRig.Out o = rr.out;
         curW = rr.weight;
         if (partMode && ev.getRenderer().getModel() instanceof HumanoidModel<?> hm) {
@@ -159,14 +187,46 @@ public final class PartPoseRender {
         }
     }
 
+    private static void startParkour(RenderLivingEvent.Pre<?, ?> ev, LivingEntity e) {
+        com.example.zombieai.parkour.Anim a = com.example.zombieai.parkour.Anim.get(e);
+        if (a == null || e.isDeadOrDying()) return;
+        float pt = ev.getPartialTick();
+
+        // whole-body turn: the renderer applies the body yaw after this event, so wrap our turn in that yaw
+        float yaw = 180.0F - Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot);
+        PoseStack ps = ev.getPoseStack();
+        ps.pushPose();
+        pushed = true;
+        ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yaw));
+        ParkourPoses.body(e, ps, pt);
+        ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-yaw));
+
+        if (partMode && ev.getRenderer().getModel() instanceof HumanoidModel<?> hm) {
+            parkour = a;
+            parkourEntity = e;
+            parkourPartial = pt;
+            if (swapParts(hm, true)) {
+                active = true;
+                called = false;
+            } else {
+                partMode = false;
+                parkour = null;
+            }
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void post(RenderLivingEvent.Post<?, ?> ev) {
+        if (pushed) {
+            ev.getPoseStack().popPose();
+            pushed = false;
+        }
         if (!active) return;
         active = false;
         if (ev.getRenderer().getModel() instanceof HumanoidModel<?> hm) swapParts(hm, false);
         if (!called && partMode && ++partFails >= 3) {
             partMode = false;
-            ZombieAIMod.LOGGER.warn("This zombie model does not draw through its part fields: the scream animation is skipped");
+            ZombieAIMod.LOGGER.warn("This zombie model does not draw through its part fields: scream and parkour limb poses are skipped");
         } else if (called && partFails > 0) {
             partFails = 0;
         }

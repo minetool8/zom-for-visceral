@@ -63,6 +63,7 @@ public class WallHopGoal extends Goal {
 
     @Override
     public void tick() {
+        if (com.example.zombieai.parkour.ParkourGoal.busy(mob)) return;
         if (!mob.isAlive() || mob.level().isClientSide() || !ZombieAIConfig.WALL_HOP_ENABLED.get()) return;
         ticks++;
         if (cooldown > 0) cooldown--;

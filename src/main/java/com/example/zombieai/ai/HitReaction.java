@@ -107,6 +107,12 @@ public final class HitReaction {
         double dF = fx * forwardX + fz * forwardZ;                    // < 0: the hit travels toward its back (shot from the front)
         double dR = fx * rightX + fz * rightZ;
         double lateral = (hit.x - mob.getX()) * rightX + (hit.z - mob.getZ()) * rightZ;   // > 0: right side was hit
+        // prone / sliding: the body lies flat, so the head is the FRONT of the low hitbox, not its top
+        com.example.zombieai.parkour.Anim anim = com.example.zombieai.parkour.Anim.get(mob);
+        if (anim != null && anim.action().low()) {
+            double front = (hit.x - mob.getX()) * forwardX + (hit.z - mob.getZ()) * forwardZ;
+            zone = front > 0.05 ? 1 : 0;
+        }
         return new Hit(h, dF, dR, lateral, zone, conf);
     }
 }

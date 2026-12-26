@@ -162,6 +162,7 @@ public final class ZombieAIEvents {
         mob.goalSelector.addGoal(2, new RageBreakGoal(mob, perception));  // no flags: enraged zombies break blocks
         mob.goalSelector.addGoal(2, new WallHopGoal(mob, perception));   // no flags: runs beside chase/investigate
         mob.goalSelector.addGoal(1, new DormantGoal(mob, perception));
+        mob.goalSelector.addGoal(1, new com.example.zombieai.parkour.ParkourGoal(mob, perception)); // hunts with parkour
     }
 
     /**
